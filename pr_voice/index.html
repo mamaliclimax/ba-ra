@@ -37,8 +37,9 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="mute">🔇 بی‌صدا</button>
   <button id="hang">قطع تماس</button>
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
+  <button id="save" style="display:none;background:#f59e0b;color:#111">📥 ثبت نتیجه تماس در ربات</button>
 </div>
-<div id="ver">تماس زنده v5 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v6 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -142,11 +143,15 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
       duration_sec:startedAt?Math.round((Date.now()-startedAt)/1000):0
     };
     try{
-      if(window.Bale&&Bale.WebApp&&Bale.WebApp.sendData){
+      if(window.Bale&&Bale.WebApp&&Bale.WebApp.sendData&&window.Bale.WebApp.initData){
         Bale.WebApp.sendData(JSON.stringify(payload));
         return true;
       }
     }catch(e){}
+    // Browser: hand the summary to the bot chat for the PR Excel panel.
+    window.__prSummary="📞 نتیجه تماس زنده\n"+summary;
+    $("save").style.display="";
+    st("تماس تمام شد. برای ثبت در پنل منشی و گزارش اکسل، دکمه نارنجی را بزنید و متن را در ربات ارسال کنید.","live");
     return false;
   }
 
@@ -233,6 +238,12 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     };
   }
 
+  $("save").onclick=async()=>{
+    const text=window.__prSummary||"";
+    try{ await navigator.clipboard.writeText(text); }catch(e){}
+    st("متن نتیجه کپی شد؛ در چت ربات پیست و ارسال کنید تا در اکسل منشی ثبت شود.","live");
+    window.open("https://ble.ir/tavanirrbot","_blank");
+  };
   $("go").onclick=start;
   $("browser").onclick=()=>{
     const target=location.href;
