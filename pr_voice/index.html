@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <title>تماس زنده با منشی</title>
-<script src="https://tapi.bale.ai/miniapp.js"></script>
+<script async src="https://tapi.bale.ai/miniapp.js"></script>
 <style>
 :root{--bg:#0b1220;--card:#151d2e;--text:#f2f5ff;--muted:#9aa6c2;--accent:#3ee0a3;--danger:#ff4d6d;--line:rgba(255,255,255,.1)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -39,7 +39,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
   <button id="save" style="display:none;background:#f59e0b;color:#111;font-weight:bold">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v9 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v12 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -150,7 +150,10 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     }catch(e){}
     // Browser: register automatically on the bot server (one-time code).
     window.__prSummary="📞 نتیجه تماس زنده\n"+summary;
-    const cb=params.get("cb"), code=params.get("code");
+    let cb=qs.get("cb"); const code=qs.get("code");
+    // Bot server (hostless) is filtered in Iran: register via the same
+    // Cloudflare proxy that carries the live call.
+    if(cb&&cb.indexOf("pr-live-register")>=0) cb="https://pr-live.apani4214.workers.dev/register";
     if(cb&&code){
       st("در حال ثبت خودکار درخواست…");
       fetch(cb,{method:"POST",headers:{"Content-Type":"application/json"},
@@ -211,7 +214,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
       $("browser").style.display="";
       stopMic(); return;
     }
-    const url="wss://generativelanguage.googleapis.com/ws/"+
+    const url="wss://pr-live.apani4214.workers.dev/ws/"+
       "google.ai.generativelanguage."+wsVer+".GenerativeService.BidiGenerateContentConstrained"+
       "?access_token="+encodeURIComponent(token);
     ws=new WebSocket(url);
