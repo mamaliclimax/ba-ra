@@ -37,12 +37,14 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="mute">🔇 بی‌صدا</button>
   <button id="hang">قطع تماس</button>
 </div>
-<div id="ver">تماس زنده v3 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v4 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
   const $=id=>document.getElementById(id);
-  const token=new URLSearchParams(location.search).get("t")||"";
+  const qs=new URLSearchParams(location.search);
+  const token=qs.get("t")||"";
+  const wsVer=(qs.get("v")==="v1beta")?"v1beta":"v1alpha";
   let ws=null, micStream=null, audioCtx=null, micNode=null, micSource=null;
   let playCtx=null, nextPlayTime=0, playSources=[];
   let on=false, muted=false, startedAt=0;
@@ -185,7 +187,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
       $("go").style.display=""; stopMic(); return;
     }
     const url="wss://generativelanguage.googleapis.com/ws/"+
-      "google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained"+
+      "google.ai.generativelanguage."+wsVer+".GenerativeService.BidiGenerateContentConstrained"+
       "?access_token="+encodeURIComponent(token);
     ws=new WebSocket(url);
     ws.onopen=()=>{
