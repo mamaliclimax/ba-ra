@@ -36,8 +36,9 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="go">📞 شروع تماس</button>
   <button id="mute">🔇 بی‌صدا</button>
   <button id="hang">قطع تماس</button>
+  <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
 </div>
-<div id="ver">تماس زنده v4 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v5 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -91,9 +92,14 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
 
   // ---- mic: downsample to 16kHz PCM16, stream continuously ----
   async function startMic(){
-    micStream=await navigator.mediaDevices.getUserMedia({
-      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}
-    });
+    try{
+      micStream=await navigator.mediaDevices.getUserMedia({
+        audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}
+      });
+    }catch(e1){
+      // Some Bale WebViews reject processed-audio constraints; retry plain.
+      micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    }
     audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==="suspended") await audioCtx.resume();
     micSource=audioCtx.createMediaStreamSource(micStream);
@@ -183,8 +189,11 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     st("در حال اتصال…");
     try{ await startMic(); }
     catch(e){
-      st("اجازه میکروفون داده نشد. از تنظیمات بله، دسترسی میکروفون را فعال کنید.","err");
-      $("go").style.display=""; stopMic(); return;
+      const name=(e&&e.name)||"Error";
+      st("میکروفون داخل بله باز نشد ("+name+"). دکمه زیر را بزنید تا تماس در مرورگر گوشی باز شود؛ آنجا اجازه میکروفون بدهید.","err");
+      $("go").style.display="none";
+      $("browser").style.display="";
+      stopMic(); return;
     }
     const url="wss://generativelanguage.googleapis.com/ws/"+
       "google.ai.generativelanguage."+wsVer+".GenerativeService.BidiGenerateContentConstrained"+
@@ -225,6 +234,14 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   }
 
   $("go").onclick=start;
+  $("browser").onclick=()=>{
+    const target=location.href;
+    try{
+      const wa=window.Bale&&Bale.WebApp;
+      if(wa&&wa.openLink){ wa.openLink(target); return; }
+    }catch(e){}
+    window.open(target,"_blank");
+  };
   $("mute").onclick=()=>{
     muted=!muted;
     $("mute").textContent=muted?"🔊 وصل صدا":"🔇 بی‌صدا";
