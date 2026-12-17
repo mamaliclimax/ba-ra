@@ -39,7 +39,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
   <button id="save" style="display:none;background:#f59e0b;color:#111;font-weight:bold">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v12 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v14 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -49,7 +49,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   const wsVer=(qs.get("v")==="v1beta")?"v1beta":"v1alpha";
   let ws=null, micStream=null, audioCtx=null, micNode=null, micSource=null;
   let playCtx=null, nextPlayTime=0, playSources=[];
-  let on=false, muted=false, startedAt=0;
+  let on=false, muted=false, startedAt=0, registered=false, registering=false;
   const history=[];
   let curUser="", curBot="";
 
@@ -104,7 +104,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==="suspended") await audioCtx.resume();
     micSource=audioCtx.createMediaStreamSource(micStream);
-    micNode=audioCtx.createScriptProcessor(4096,1,1);
+    micNode=audioCtx.createScriptProcessor(2048,1,1);
     const inRate=audioCtx.sampleRate;
     micNode.onaudioprocess=e=>{
       if(!on||muted||!ws||ws.readyState!==1) return;
@@ -131,7 +131,16 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     micNode=micSource=micStream=audioCtx=null;
   }
 
+  function flushPartial(){
+    if(curUser.trim()){ bubble("user",curUser.trim()); history.push({role:"user",text:curUser.trim()}); }
+    if(curBot.trim()){ bubble("bot",curBot.trim()); history.push({role:"bot",text:curBot.trim()}); }
+    curUser=""; curBot="";
+  }
+
   function saveToBot(){
+    if(registered||registering) return true;
+    flushPartial();
+    if(!history.length){ st("مکالمه‌ای برای ثبت وجود ندارد.","err"); return false; }
     const summary=history.map(h=>(h.role==="user"?"کاربر: ":"منشی: ")+h.text).join("\n").slice(0,3500);
     const payload={
       type:"pr_live_call",
@@ -145,6 +154,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     try{
       if(window.Bale&&Bale.WebApp&&Bale.WebApp.sendData&&window.Bale.WebApp.initData){
         Bale.WebApp.sendData(JSON.stringify(payload));
+        registered=true;
         return true;
       }
     }catch(e){}
@@ -155,13 +165,17 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     // Cloudflare proxy that carries the live call.
     if(cb&&cb.indexOf("pr-live-register")>=0) cb="https://pr-live.apani4214.workers.dev/register";
     if(cb&&code){
+      registering=true;
       st("در حال ثبت خودکار درخواست…");
       fetch(cb,{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({code:code,summary:summary})})
         .then(r=>r.json()).then(d=>{
-          if(d&&d.ok) st("✅ درخواست شما ثبت شد؛ شماره پیگیری در ربات برایتان ارسال شد.","live");
+          registering=false;
+          if(d&&d.ok){ registered=true; $("save").style.display="none";
+            st("✅ درخواست شما ثبت شد؛ شماره پیگیری در ربات برایتان ارسال شد.","live"); }
           else { $("save").style.display=""; st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); }
-        }).catch(()=>{ $("save").style.display=""; st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); });
+        }).catch(()=>{ registering=false; $("save").style.display="";
+          st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); });
       return true;
     }
     $("save").style.display="";
@@ -231,8 +245,13 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
           "تو منشی روابط عمومی شرکت توزیع نیروی برق هستی؛ یک خانم ایرانی گرم، مودب و حرفه‌ای. "+
           "فقط فارسی صحبت کن، کوتاه و طبیعی، مثل مکالمه تلفنی واقعی. "+
           "اول سلام و احوال‌پرسی کن و بپرس مشکل یا درخواست تماس‌گیرنده چیست. "+
-          "با همدلی گوش بده، اگر لازم بود یک سؤال کوتاه بپرس، بعد شماره تماس و آدرس را بگیر. "+
-          "در پایان خلاصه موضوع را بگو و اطمینان بده همکاران روابط عمومی پیگیری می‌کنند."
+          "با همدلی گوش بده، اگر لازم بود یک سؤال کوتاه برای روشن‌شدن موضوع بپرس، "+
+          "مشخصات را دانه‌دانه و یکی‌یکی بپرس، هرگز چند سؤال را با هم نپرس: اول فقط نام و نام خانوادگی، بعد فقط شماره تماس، بعد فقط استان، بعد فقط شهرستان، بعد فقط آدرس محل و اگر مربوط بود شناسه قبض. هر جواب را کوتاه تأیید کن و بعد سؤال بعدی را بپرس. "+
+          "در پایان خلاصه موضوع را بگو و اطمینان بده همکاران روابط عمومی پیگیری می‌کنند. "+
+          "اگر موضوع خارج از برق و روابط عمومی بود، مودبانه به موضوع اصلی برگرد. "+
+          "هیچ‌وقت نگو هوش مصنوعی هستی مگر مستقیم پرسیده شود. "+
+          "در پایان، وقتی اطلاعات کامل شد، خلاصه را بخوان و دقیقاً بگو: "+
+          "برای ثبت درخواست، دکمه نارنجی «ثبت درخواست و پایان مکالمه» را بزنید تا درخواست شما خودکار ثبت شود."
         }]},
         inputAudioTranscription:{},
         outputAudioTranscription:{}
@@ -247,12 +266,13 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     ws.onclose=ev=>{
       const wasOn=on; on=false; stopMic(); stopPlayback();
       $("hang").style.display="none"; $("mute").style.display="none"; $("go").style.display="";
-      if(wasOn&&history.length){ saveToBot(); st("تماس پایان یافت و ثبت شد.","live"); }
+      if(wasOn&&(history.length||curUser.trim()||curBot.trim())) saveToBot();
       else if(wasOn) st("تماس قطع شد (کد "+ev.code+"). اگر تکرار شد، از ربات لینک تازه بگیرید.","err");
     };
   }
 
   $("save").onclick=async()=>{
+    if(registered){ st("✅ درخواست شما قبلاً ثبت شده است.","live"); return; }
     if(on){ $("hang").onclick(); return; }
     const text=window.__prSummary||"";
     try{ await navigator.clipboard.writeText(text); }catch(e){}
@@ -274,12 +294,15 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     st(muted?"میکروفون بی‌صداست":"● در تماس — صحبت کنید",muted?"":"live");
   };
   $("hang").onclick=()=>{
-    if(history.length) saveToBot();
+    const had=history.length||curUser.trim()||curBot.trim();
+    if(had) saveToBot();
     on=false;
     try{ if(ws) ws.close(); }catch(e){}
     stopMic(); stopPlayback();
-    st("تماس پایان یافت و ثبت شد.","live");
-    setTimeout(()=>{ try{ if(window.Bale&&Bale.WebApp&&Bale.WebApp.close) Bale.WebApp.close(); }catch(e){} },600);
+    if(!had) st("تماس پایان یافت.","live");
+    // Do not close while the auto-register request is still in flight.
+    setTimeout(()=>{ if(registering) return;
+      try{ if(window.Bale&&Bale.WebApp&&Bale.WebApp.close) Bale.WebApp.close(); }catch(e){} },2500);
   };
 
   try{ if(window.Bale&&Bale.WebApp){ Bale.WebApp.ready(); try{ Bale.WebApp.expand(); }catch(e){} } }catch(e){}
