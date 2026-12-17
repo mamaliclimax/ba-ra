@@ -18,7 +18,7 @@ header h1{font-size:1.05rem}
 .bubble{max-width:85%;padding:9px 12px;border-radius:14px;line-height:1.9;font-size:.95rem;white-space:pre-wrap}
 .bubble.bot{background:var(--card);align-self:flex-start;border:1px solid var(--line)}
 .bubble.user{background:#173a2e;align-self:flex-end}
-#controls{padding:14px;display:flex;gap:10px;justify-content:center;border-top:1px solid var(--line)}
+#controls{padding:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--bg);z-index:5}
 button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;padding:13px 26px;cursor:pointer}
 #go{background:var(--accent);color:#06281b;font-weight:bold}
 #hang{background:var(--danger);color:#fff;display:none}
@@ -37,9 +37,9 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="mute">🔇 بی‌صدا</button>
   <button id="hang">قطع تماس</button>
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
-  <button id="save" style="display:none;background:#f59e0b;color:#111">📥 ثبت درخواست و پایان مکالمه</button>
+  <button id="save" style="display:none;background:#f59e0b;color:#111;font-weight:bold">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v8 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v9 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -217,7 +217,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     ws=new WebSocket(url);
     ws.onopen=()=>{
       on=true; startedAt=Date.now();
-      $("hang").style.display=""; $("mute").style.display="";
+      $("hang").style.display=""; $("mute").style.display=""; $("save").style.display="";
       ws.send(JSON.stringify({setup:{
         model:"models/gemini-2.5-flash-native-audio-preview-12-2025",
         generationConfig:{
@@ -250,6 +250,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   }
 
   $("save").onclick=async()=>{
+    if(on){ $("hang").onclick(); return; }
     const text=window.__prSummary||"";
     try{ await navigator.clipboard.writeText(text); }catch(e){}
     st("متن نتیجه کپی شد؛ در چت ربات پیست و ارسال کنید تا در اکسل منشی ثبت شود.","live");
