@@ -37,9 +37,9 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="mute">🔇 بی‌صدا</button>
   <button id="hang">قطع تماس</button>
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
-  <button id="save" style="display:none;background:#f59e0b;color:#111">📥 ثبت نتیجه تماس در ربات</button>
+  <button id="save" style="display:none;background:#f59e0b;color:#111">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v6 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v8 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -148,10 +148,21 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
         return true;
       }
     }catch(e){}
-    // Browser: hand the summary to the bot chat for the PR Excel panel.
+    // Browser: register automatically on the bot server (one-time code).
     window.__prSummary="📞 نتیجه تماس زنده\n"+summary;
+    const cb=params.get("cb"), code=params.get("code");
+    if(cb&&code){
+      st("در حال ثبت خودکار درخواست…");
+      fetch(cb,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({code:code,summary:summary})})
+        .then(r=>r.json()).then(d=>{
+          if(d&&d.ok) st("✅ درخواست شما ثبت شد؛ شماره پیگیری در ربات برایتان ارسال شد.","live");
+          else { $("save").style.display=""; st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); }
+        }).catch(()=>{ $("save").style.display=""; st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); });
+      return true;
+    }
     $("save").style.display="";
-    st("تماس تمام شد. برای ثبت در پنل منشی و گزارش اکسل، دکمه نارنجی را بزنید و متن را در ربات ارسال کنید.","live");
+    st("تماس تمام شد. برای ثبت، دکمه نارنجی را بزنید.","live");
     return false;
   }
 
