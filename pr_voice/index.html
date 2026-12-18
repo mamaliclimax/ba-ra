@@ -39,7 +39,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
   <button id="save" style="display:none;background:#f59e0b;color:#111;font-weight:bold">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v15 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v17 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -141,7 +141,8 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     if(registered||registering) return true;
     flushPartial();
     if(!history.length){ st("مکالمه‌ای برای ثبت وجود ندارد.","err"); return false; }
-    const summary=history.map(h=>(h.role==="user"?"کاربر: ":"منشی: ")+h.text).join("\n").slice(0,3500);
+    const fullSummary=history.map(h=>(h.role==="user"?"کاربر: ":"منشی: ")+h.text).join("\n");
+    const summary=fullSummary.length>9000 ? fullSummary.slice(0,3000)+"\n…(بخش میانی مکالمه کوتاه شد)…\n"+fullSummary.slice(-6000) : fullSummary;
     const payload={
       type:"pr_live_call",
       id:"prlive-"+Date.now(),
