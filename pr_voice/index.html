@@ -39,7 +39,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
   <button id="save" style="display:none;background:#f59e0b;color:#111;font-weight:bold">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v21 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v22 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -267,14 +267,14 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     ws.onclose=ev=>{
       const wasOn=on; on=false; stopMic(); stopPlayback();
       $("hang").style.display="none"; $("mute").style.display="none"; $("go").style.display="inline-block";
-      if(wasOn&&(history.length||curUser.trim()||curBot.trim())) saveToBot();
+      if(wasOn) st("تماس پایان یافت؛ درخواستی ثبت نشد.","err");
       else if(wasOn) st("تماس قطع شد (کد "+ev.code+"). اگر تکرار شد، از ربات لینک تازه بگیرید.","err");
     };
   }
 
   $("save").onclick=async()=>{
     if(registered){ st("✅ درخواست شما قبلاً ثبت شده است.","live"); return; }
-    if(on){ $("hang").onclick(); return; }
+    if(on){ saveToBot(); on=false; try{ if(ws) ws.close(); }catch(e){} stopMic(); stopPlayback(); return; }
     const text=window.__prSummary||"";
     try{ await navigator.clipboard.writeText(text); }catch(e){}
     st("متن نتیجه کپی شد؛ در چت ربات پیست و ارسال کنید تا در اکسل منشی ثبت شود.","live");
@@ -295,8 +295,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     st(muted?"میکروفون بی‌صداست":"● در تماس — صحبت کنید",muted?"":"live");
   };
   $("hang").onclick=()=>{
-    const had=history.length||curUser.trim()||curBot.trim();
-    if(had) saveToBot();
+    const had=false;
     on=false;
     try{ if(ws) ws.close(); }catch(e){}
     stopMic(); stopPlayback();
