@@ -39,7 +39,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
   <button id="save" style="display:none;background:#f59e0b;color:#111;font-weight:bold">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v22 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v23 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -49,7 +49,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   const wsVer=(qs.get("v")==="v1beta")?"v1beta":"v1alpha";
   let ws=null, micStream=null, audioCtx=null, micNode=null, micSource=null;
   let playCtx=null, nextPlayTime=0, playSources=[];
-  let on=false, muted=false, greetDone=false, startedAt=0, registered=false, registering=false;
+  let on=false, muted=false, greetDone=false, startedAt=0, registered=false, registering=false, confirmReady=false;
   const history=[];
   let curUser="", curBot="";
 
@@ -106,9 +106,19 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     micSource=audioCtx.createMediaStreamSource(micStream);
     micNode=audioCtx.createScriptProcessor(2048,1,1);
     const inRate=audioCtx.sampleRate;
+    // Weak-internet gate: do not stream pure silence. Speech chunks and a
+    // 1.4s tail after speech (so server VAD still hears the silence that
+    // ends the turn) are sent; silent gaps send nothing. A 300ms pre-roll
+    // is flushed on speech onset so word starts are not clipped.
+    let preRoll=[], lastLoudAt=0;
+    const sendChunk=out=>ws.send(JSON.stringify({realtimeInput:{audio:{
+      data:b64FromInt16(out), mimeType:"audio/pcm;rate=16000"
+    }}}));
     micNode.onaudioprocess=e=>{
       if(!on||muted||!greetDone||!ws||ws.readyState!==1) return;
       const input=e.inputBuffer.getChannelData(0);
+      let sum=0; for(let i=0;i<input.length;i++) sum+=input[i]*input[i];
+      const rms=Math.sqrt(sum/input.length);
       const ratio=inRate/16000;
       const outLen=Math.floor(input.length/ratio);
       const out=new Int16Array(outLen);
@@ -116,9 +126,15 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
         const s=input[Math.floor(i*ratio)];
         out[i]=Math.max(-32768,Math.min(32767,Math.round(s*32767)));
       }
-      ws.send(JSON.stringify({realtimeInput:{audio:{
-        data:b64FromInt16(out), mimeType:"audio/pcm;rate=16000"
-      }}}));
+      const now=Date.now();
+      if(rms>=0.01){
+        if(now-lastLoudAt>1400) preRoll.forEach(sendChunk);
+        preRoll=[]; lastLoudAt=now; sendChunk(out);
+      } else if(now-lastLoudAt<=1400){
+        sendChunk(out);
+      } else {
+        preRoll.push(out); if(preRoll.length>7) preRoll.shift();
+      }
     };
     micSource.connect(micNode);
     micNode.connect(audioCtx.destination);
@@ -140,7 +156,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   function saveToBot(){
     if(registered||registering) return true;
     flushPartial();
-    if(!history.length){ st("مکالمه‌ای برای ثبت وجود ندارد.","err"); return false; }
+    if(!history.some(h=>h.role==="user"&&h.text.trim())){ st("هنوز اطلاعاتی از شما دریافت نشده؛ درخواستی ثبت نشد و تماس ادامه دارد.","err"); return false; }
     const fullSummary=history.map(h=>(h.role==="user"?"کاربر: ":"منشی: ")+h.text).join("\n");
     const summary=fullSummary.length>9000 ? fullSummary.slice(0,3000)+"\n…(بخش میانی مکالمه کوتاه شد)…\n"+fullSummary.slice(-6000) : fullSummary;
     const payload={
@@ -203,6 +219,8 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
       if(p.inlineData&&p.inlineData.data) playPcm24(int16FromB64(p.inlineData.data));
     }
     if(sc.turnComplete){ greetDone=true;
+      if(/دکمه نارنجی|ثبت درخواست و پایان/.test(curBot)){ confirmReady=true; $("save").style.display="inline-block"; }
+      else if(curUser.trim()&&confirmReady){ confirmReady=false; $("save").style.display="none"; }
       if(curUser.trim()){ bubble("user",curUser.trim()); history.push({role:"user",text:curUser.trim()}); }
       if(curBot.trim()){ bubble("bot",curBot.trim()); history.push({role:"bot",text:curBot.trim()}); }
       curUser=""; curBot="";
@@ -235,7 +253,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     ws=new WebSocket(url);
     ws.onopen=()=>{
       on=true; startedAt=Date.now();
-      $("hang").style.display="inline-block"; $("mute").style.display="inline-block"; $("save").style.display="inline-block";
+      $("hang").style.display="inline-block"; $("mute").style.display="inline-block";
       ws.send(JSON.stringify({setup:{
         model:"models/gemini-2.5-flash-native-audio-preview-12-2025",
         generationConfig:{
@@ -274,7 +292,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
 
   $("save").onclick=async()=>{
     if(registered){ st("✅ درخواست شما قبلاً ثبت شده است.","live"); return; }
-    if(on){ saveToBot(); on=false; try{ if(ws) ws.close(); }catch(e){} stopMic(); stopPlayback(); return; }
+    if(on){ if(!confirmReady){ st("ثبت فقط بعد از خواندن اطلاعات و تأیید شما انجام می‌شود.","err"); return; } if(!saveToBot()) return; on=false; try{ if(ws) ws.close(); }catch(e){} stopMic(); stopPlayback(); return; }
     const text=window.__prSummary||"";
     try{ await navigator.clipboard.writeText(text); }catch(e){}
     st("متن نتیجه کپی شد؛ در چت ربات پیست و ارسال کنید تا در اکسل منشی ثبت شود.","live");
