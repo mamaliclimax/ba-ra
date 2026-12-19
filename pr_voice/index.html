@@ -39,7 +39,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   <button id="browser" style="display:none;background:#3b82f6;color:#fff">🌐 باز کردن تماس در مرورگر گوشی</button>
   <button id="save" style="display:none;background:#f59e0b;color:#111;font-weight:bold">📥 ثبت درخواست و پایان مکالمه</button>
 </div>
-<div id="ver">تماس زنده v17 — مکالمه مستقیم دوطرفه</div>
+<div id="ver">تماس زنده v21 — مکالمه مستقیم دوطرفه</div>
 <script>
 (function(){
   "use strict";
@@ -49,7 +49,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
   const wsVer=(qs.get("v")==="v1beta")?"v1beta":"v1alpha";
   let ws=null, micStream=null, audioCtx=null, micNode=null, micSource=null;
   let playCtx=null, nextPlayTime=0, playSources=[];
-  let on=false, muted=false, startedAt=0, registered=false, registering=false;
+  let on=false, muted=false, greetDone=false, startedAt=0, registered=false, registering=false;
   const history=[];
   let curUser="", curBot="";
 
@@ -107,7 +107,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     micNode=audioCtx.createScriptProcessor(2048,1,1);
     const inRate=audioCtx.sampleRate;
     micNode.onaudioprocess=e=>{
-      if(!on||muted||!ws||ws.readyState!==1) return;
+      if(!on||muted||!greetDone||!ws||ws.readyState!==1) return;
       const input=e.inputBuffer.getChannelData(0);
       const ratio=inRate/16000;
       const outLen=Math.floor(input.length/ratio);
@@ -174,12 +174,12 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
           registering=false;
           if(d&&d.ok){ registered=true; $("save").style.display="none";
             st("✅ درخواست شما ثبت شد؛ شماره پیگیری در ربات برایتان ارسال شد.","live"); }
-          else { $("save").style.display=""; st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); }
-        }).catch(()=>{ registering=false; $("save").style.display="";
+          else { $("save").style.display="inline-block"; st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); }
+        }).catch(()=>{ registering=false; $("save").style.display="inline-block";
           st("ثبت خودکار انجام نشد؛ دکمه نارنجی را بزنید.","err"); });
       return true;
     }
-    $("save").style.display="";
+    $("save").style.display="inline-block";
     st("تماس تمام شد. برای ثبت، دکمه نارنجی را بزنید.","live");
     return false;
   }
@@ -202,7 +202,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     for(const p of parts){
       if(p.inlineData&&p.inlineData.data) playPcm24(int16FromB64(p.inlineData.data));
     }
-    if(sc.turnComplete){
+    if(sc.turnComplete){ greetDone=true;
       if(curUser.trim()){ bubble("user",curUser.trim()); history.push({role:"user",text:curUser.trim()}); }
       if(curBot.trim()){ bubble("bot",curBot.trim()); history.push({role:"bot",text:curBot.trim()}); }
       curUser=""; curBot="";
@@ -226,7 +226,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
       const name=(e&&e.name)||"Error";
       st("میکروفون داخل بله باز نشد ("+name+"). دکمه زیر را بزنید تا تماس در مرورگر گوشی باز شود؛ آنجا اجازه میکروفون بدهید.","err");
       $("go").style.display="none";
-      $("browser").style.display="";
+      $("browser").style.display="inline-block";
       stopMic(); return;
     }
     const url="wss://pr-live.apani4214.workers.dev/ws/"+
@@ -235,7 +235,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     ws=new WebSocket(url);
     ws.onopen=()=>{
       on=true; startedAt=Date.now();
-      $("hang").style.display=""; $("mute").style.display=""; $("save").style.display="";
+      $("hang").style.display="inline-block"; $("mute").style.display="inline-block"; $("save").style.display="inline-block";
       ws.send(JSON.stringify({setup:{
         model:"models/gemini-2.5-flash-native-audio-preview-12-2025",
         generationConfig:{
@@ -248,10 +248,10 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
           "اول سلام و احوال‌پرسی کن و بپرس مشکل یا درخواست تماس‌گیرنده چیست. "+
           "با همدلی گوش بده، اگر لازم بود یک سؤال کوتاه برای روشن‌شدن موضوع بپرس، "+
           "مشخصات را دانه‌دانه و یکی‌یکی بپرس، هرگز چند سؤال را با هم نپرس: اول فقط نام و نام خانوادگی، بعد فقط شماره تماس، بعد فقط استان، بعد فقط شهرستان، بعد فقط آدرس محل و اگر مربوط بود شناسه قبض. هر جواب را کوتاه تأیید کن و بعد سؤال بعدی را بپرس. اگر موضوع برق غیرمجاز یا ماینر بود، قبل از پرسیدن مشخصات دقیقاً بگو: اطلاعات شما محرمانه باقی می‌ماند و فقط برای پیگیری گزارش استفاده می‌شود. شماره تماس را رقم‌به‌رقم تکرار کن تا مشترک تأیید کند. "+
-          "در پایان خلاصه موضوع را بگو و اطمینان بده همکاران روابط عمومی پیگیری می‌کنند. "+
+          ""+
           "اگر موضوع خارج از برق و روابط عمومی بود، مودبانه به موضوع اصلی برگرد. "+
           "هیچ‌وقت نگو هوش مصنوعی هستی مگر مستقیم پرسیده شود. "+
-          "در پایان، قبل از ثبت، یک‌بار تمام اطلاعات مشترک را کامل برایش بخوان: نام و نام خانوادگی، شماره تماس رقم‌به‌رقم، استان، شهرستان، آدرس محل، شناسه قبض اگر گرفته‌ای و خلاصه موضوع؛ بعد بپرس: آیا همه موارد مورد تأیید شماست؟ اگر هر موردی مشکل داشت، همان مورد را اصلاح کن و دوباره همه اطلاعات را بخوان و تأییدیه بگیر؛ تا وقتی مشترک تأیید نکرده درخواست را تمام‌شده اعلام نکن. در پایان، وقتی اطلاعات کامل شد، خلاصه را بخوان و دقیقاً بگو: "+
+          "در پایان، قبل از ثبت، یک‌بار تمام اطلاعات مشترک را کامل برایش بخوان: نام و نام خانوادگی، شماره تماس رقم‌به‌رقم، استان، شهرستان، آدرس محل، شناسه قبض اگر گرفته‌ای و خلاصه موضوع؛ بعد بپرس: آیا همه موارد مورد تأیید شماست؟ اگر هر موردی مشکل داشت، همان مورد را اصلاح کن و دوباره همه اطلاعات را بخوان و تأییدیه بگیر؛ تا وقتی مشترک تأیید نکرده درخواست را تمام‌شده اعلام نکن و دکمه ثبت را نگو. بعد از تأیید مشترک، اطمینان بده همکاران روابط عمومی پیگیری می‌کنند و دقیقاً بگو: "+
           "برای ثبت درخواست، دکمه نارنجی «ثبت درخواست و پایان مکالمه» را بزنید تا درخواست شما خودکار ثبت شود."
         }]},
         realtimeInputConfig:{automaticActivityDetection:{disabled:false,startOfSpeechSensitivity:"START_SENSITIVITY_LOW",endOfSpeechSensitivity:"END_SENSITIVITY_LOW",prefixPaddingMs:300,silenceDurationMs:900},activityHandling:"START_OF_ACTIVITY_INTERRUPTS"},inputAudioTranscription:{},
@@ -266,7 +266,7 @@ button{font-family:inherit;font-size:1rem;border:none;border-radius:999px;paddin
     ws.onerror=()=>{ if(on) st("خطای اتصال تماس — دوباره تلاش کنید.","err"); };
     ws.onclose=ev=>{
       const wasOn=on; on=false; stopMic(); stopPlayback();
-      $("hang").style.display="none"; $("mute").style.display="none"; $("go").style.display="";
+      $("hang").style.display="none"; $("mute").style.display="none"; $("go").style.display="inline-block";
       if(wasOn&&(history.length||curUser.trim()||curBot.trim())) saveToBot();
       else if(wasOn) st("تماس قطع شد (کد "+ev.code+"). اگر تکرار شد، از ربات لینک تازه بگیرید.","err");
     };
