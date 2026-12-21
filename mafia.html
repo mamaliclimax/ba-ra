@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>شهر مافیا | بازی شهروند و مافیا</title>
-<script src="https://tapi.bale.ai/miniapp.js"></script>
+<script async src="https://tapi.bale.ai/miniapp.js"></script>
+<script>window.addEventListener("error",function(e){try{var d=document.getElementById("js-error");if(!d){d=document.createElement("div");d.id="js-error";d.style.cssText="position:fixed;top:8px;left:8px;right:8px;z-index:999;background:#7a1020;color:#fff;padding:10px;border-radius:12px;font-size:12px;direction:ltr;text-align:left";document.body.appendChild(d);}d.textContent="JS error: "+(e.message||e.type);}catch(_){}});</script>
 <style>
 :root{
   --bg:#070a14; --bg2:#0d1226; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09);
@@ -316,7 +317,7 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
 </head>
 <body class="night">
 <div class="bgfx" aria-hidden="true"><div class="aurora"></div><div class="stars" id="stars"></div><div class="fog"></div></div>
-<button class="sound-toggle" id="sound-toggle" onclick="toggleSound()" aria-label="صدای بازی">🔇</button>
+<button class="sound-toggle" id="sound-toggle" data-action="toggleSound" aria-label="صدای بازی">🔇</button>
 <div class="phase-flash" id="phase-flash" aria-hidden="true"><div class="pf-txt" id="phase-flash-txt"></div></div>
 <div class="wrap">
 
@@ -330,9 +331,9 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
     </div>
 
     <div class="tabs" role="tablist">
-      <button id="tab-solo" class="active" onclick="showTab('solo')">🎭 بازی تکی</button>
-      <button id="tab-online" onclick="showTab('online')">🌐 بازی آنلاین</button>
-      <button id="tab-roles" onclick="showTab('roles')">📜 نقش‌ها و قوانین</button>
+      <button id="tab-solo" class="active" data-action="showTab" data-arg="solo">🎭 بازی تکی</button>
+      <button id="tab-online" data-action="showTab" data-arg="online">🌐 بازی آنلاین</button>
+      <button id="tab-roles" data-action="showTab" data-arg="roles">📜 نقش‌ها و قوانین</button>
     </div>
 
     <!-- SOLO -->
@@ -346,11 +347,11 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
       <div class="avpick-note">شکلکت روی کارت بازیکن و کنار پیام‌هایت دیده می‌شود.</div>
       <label class="fl">اندازه‌ی میز</label>
       <div class="seg" id="size-seg">
-        <button data-size="7" onclick="pickSize(7,this)">۷ نفره<small>۲ مافیا</small></button>
-        <button data-size="9" class="active" onclick="pickSize(9,this)">۹ نفره<small>۲ مافیا + نقش‌های بیشتر</small></button>
-        <button data-size="11" onclick="pickSize(11,this)">۱۱ نفره<small>۳ مافیا</small></button>
+        <button data-size="7" data-action="pickSize" data-arg="7">۷ نفره<small>۲ مافیا</small></button>
+        <button data-size="9" class="active" data-action="pickSize" data-arg="9">۹ نفره<small>۲ مافیا + نقش‌های بیشتر</small></button>
+        <button data-size="11" data-action="pickSize" data-arg="11">۱۱ نفره<small>۳ مافیا</small></button>
       </div>
-      <button class="btn" onclick="startSolo()">🔥 شروع بازی</button>
+      <button class="btn" data-action="startSolo">🔥 شروع بازی</button>
     </div>
 
     <!-- ONLINE -->
@@ -362,10 +363,10 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
       <label class="fl">آواتار تو در شهر</label>
       <div class="avpick" data-avpick></div>
       <div class="avpick-note">شکلکت همراه درخواست ساخت/ورود اتاق برای ربات فرستاده می‌شود.</div>
-      <button class="btn" onclick="onlineCreate()">🏠 ساخت اتاق جدید</button>
+      <button class="btn" data-action="onlineCreate">🏠 ساخت اتاق جدید</button>
       <label class="fl" for="online-code">کد اتاق (۶ حرفی)</label>
       <input type="text" id="online-code" class="code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters">
-      <button class="btn red" onclick="onlineJoin()">🚪 ورود به اتاق</button>
+      <button class="btn red" data-action="onlineJoin">🚪 ورود به اتاق</button>
       <div id="online-notice" class="notice hidden"></div>
     </div>
 
@@ -392,11 +393,11 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
       <h1 style="font-size:30px">نقش تو مشخص شد</h1>
       <p>روی کارت بزن تا نقش مخفی‌ات را ببینی؛ به هیچ‌کس نشانش نده!</p>
     </div>
-    <div class="flipwrap"><div class="flip" id="role-flip" onclick="flipCard()">
+    <div class="flipwrap"><div class="flip" id="role-flip" data-action="flipCard">
       <div class="face back"><div class="big">🎭</div><p>برای دیدن نقش، روی کارت بزن</p></div>
       <div class="face front" id="role-front"></div>
     </div></div>
-    <button class="btn hidden" id="btn-enter-city" onclick="enterCity()">🌙 ورود به شهر و شروع شب اول</button>
+    <button class="btn hidden" id="btn-enter-city" data-action="enterCity">🌙 ورود به شهر و شروع شب اول</button>
   </section>
 
   <!-- ================= GAME ================= -->
@@ -426,8 +427,8 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
       </div>
       <h3 style="margin:18px 0 6px;font-size:15px">🎭 نقش همه‌ی بازیکن‌ها</h3>
       <div id="end-roles"></div>
-      <button class="btn" onclick="playAgain()">🔁 بازی دوباره</button>
-      <button class="btn ghost" onclick="goHome()">🏠 بازگشت به خانه</button>
+      <button class="btn" data-action="playAgain">🔁 بازی دوباره</button>
+      <button class="btn ghost" data-action="goHome">🏠 بازگشت به خانه</button>
     </div>
   </section>
 
@@ -435,6 +436,19 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
+if (!String.prototype.replaceAll) String.prototype.replaceAll=function(a,b){return this.split(a).join(b);};
+if (!Array.prototype.includes) Array.prototype.includes=function(x){return this.indexOf(x)>-1;};
+document.addEventListener("click",function(e){
+  var el=e.target;
+  while(el && !(el.getAttribute && el.getAttribute("data-action"))) el=el.parentNode;
+  if(!el) return;
+  var fn=window[el.getAttribute("data-action")];
+  if(typeof fn!=="function") return;
+  var a=el.getAttribute("data-arg"), b=el.getAttribute("data-arg2");
+  if(a===null) fn(el);
+  else if(b===null) fn(a===""?null:isNaN(Number(a))?a:Number(a), el);
+  else fn(isNaN(Number(a))?a:Number(a), b==="true"?true:b==="false"?false:b, el);
+});
 /* ============================================================
    شهر مافیا — مینی‌اپ بله
    حالت تکی کاملاً داخل مرورگر با هوش مصنوعی اجرا می‌شود.
@@ -519,7 +533,7 @@ try {
 function renderAvatarPickers(){
   document.querySelectorAll("[data-avpick]").forEach(box => {
     box.innerHTML = AVATARS.map(a =>
-      `<button type="button" class="${a === myAvatar ? "sel" : ""}" onclick="pickAvatar('${a}')" aria-label="آواتار ${a}">${a}</button>`
+      `<button type="button" class="${a === myAvatar ? "sel" : ""}" data-action="pickAvatar" data-arg="${a}" aria-label="آواتار ${a}">${a}</button>`
     ).join("");
   });
 }
@@ -759,7 +773,7 @@ function renderGrid(){
                  : (pickable ? "برای انتخاب بزن" : "زنده");
     const mate = !p.isHuman && G.human.team === "mafia" && p.team === "mafia" && p.alive;
     return `<div class="pcard ${p.alive ? "" : "dead"} ${p.isHuman ? "me" : ""} ${mate ? "mate" : ""} ${pickable ? "pickable" : ""} ${picked ? "picked" : ""}"
-              ${pickable ? `onclick="tapPlayer(${p.id})"` : ""}>
+              ${pickable ? `data-action="tapPlayer" data-arg="${p.id}"` : ""}>
       ${badge}
       <div class="avwrap"><div class="av" style="background:${p.color}">${p.avatar || esc(p.name.charAt(0))}</div></div>
       <div class="nm">${esc(p.name)}</div>
@@ -822,8 +836,8 @@ function pickButtons(confirmLabel, skipLabel){
   const render = () => {
     const sel = pendingPick && pendingPick.selected !== null ? byId(pendingPick.selected) : null;
     setActions(`<div class="row">
-      <button class="btn" ${sel ? "" : "disabled"} onclick="confirmPick()">${confirmLabel}${sel ? " · " + esc(sel.name) : ""}</button>
-      ${skipLabel ? `<button class="btn ghost" onclick="skipPick()">${skipLabel}</button>` : ""}
+      <button class="btn" ${sel ? "" : "disabled"} data-action="confirmPick">${confirmLabel}${sel ? " · " + esc(sel.name) : ""}</button>
+      ${skipLabel ? `<button class="btn ghost" data-action="skipPick">${skipLabel}</button>` : ""}
     </div>`);
   };
   window.__refreshConfirm = render;
@@ -860,7 +874,7 @@ function startNight(){
   const h = G.human;
   if (!h.alive) {
     setPrompt("👻 تو حذف شده‌ای و از دنیای ارواح شهر را تماشا می‌کنی.<small>شب در سکوت می‌گذرد…</small>");
-    setActions(`<button class="btn" onclick="resolveNight(null)">☀️ رفتن به صبح</button>`);
+    setActions(`<button class="btn" data-action="resolveNight" data-arg="">☀️ رفتن به صبح</button>`);
     return;
   }
   const others = alivePlayers().filter(p => p.id !== h.id).map(p => p.id);
@@ -893,7 +907,7 @@ function startNight(){
       sniper:  "🎯 گلوله‌ات شلیک شده؛ امشب فقط تماشا کن."
     }[h.role] || "🌙 بخواب…";
     setPrompt(flavor + "<small>مافیا، دکتر و کارآگاه در تاریکی کارشان را می‌کنند.</small>");
-    setActions(`<button class="btn" onclick="resolveNight(null)">😴 خوابیدن تا صبح</button>`);
+    setActions(`<button class="btn" data-action="resolveNight" data-arg="">😴 خوابیدن تا صبح</button>`);
   }
 }
 
@@ -1029,7 +1043,7 @@ function resolveNight(humanAction){
   renderGrid();
   if (checkWin()) return;
   setPrompt("☀️ روز " + faNum(G.round) + " شروع می‌شود؛ وقت بحث و پیدا کردن مافیاست.");
-  setActions(`<button class="btn" onclick="startDiscussion()">🗣️ شروع بحث روز</button>`);
+  setActions(`<button class="btn" data-action="startDiscussion">🗣️ شروع بحث روز</button>`);
 }
 
 /* ============================================================
@@ -1190,7 +1204,7 @@ function startVote(){
   const h = G.human;
   if (!h.alive) {
     setPrompt("👻 تو حذف شده‌ای؛ رأی‌گیری شهر را تماشا کن.");
-    setActions(`<button class="btn" onclick="resolveVote(null)">🗳️ مشاهده‌ی نتیجه‌ی رأی‌گیری</button>`);
+    setActions(`<button class="btn" data-action="resolveVote" data-arg="">🗳️ مشاهده‌ی نتیجه‌ی رأی‌گیری</button>`);
     return;
   }
   const targets = alivePlayers().filter(p => p.id !== h.id).map(p => p.id);
@@ -1246,8 +1260,8 @@ function maybeMayorVeto(target){
   if (mayor.isHuman) {
     setPrompt("🏛️ تو شهردار هستی! آیا حذف <b>" + esc(target.name) + "</b> را وتو می‌کنی؟<small>فقط یک بار در کل بازی می‌توانی رأی شهر را باطل کنی.</small>");
     setActions(`<div class="row">
-      <button class="btn" onclick="humanVeto(${target.id}, true)">✋ وتو می‌کنم</button>
-      <button class="btn ghost" onclick="humanVeto(${target.id}, false)">حذف شود</button>
+      <button class="btn" data-action="humanVeto" data-arg="${target.id}" data-arg2="true">✋ وتو می‌کنم</button>
+      <button class="btn ghost" data-action="humanVeto" data-arg="${target.id}" data-arg2="false">حذف شود</button>
     </div>`);
     return;
   }
@@ -1304,7 +1318,7 @@ function eliminate(target){
 function afterDay(){
   if (checkWin()) return;
   setPrompt("🌆 غروب شد؛ شهر برای شب " + faNum(G.round + 1) + " آماده می‌شود…");
-  setActions(`<button class="btn" onclick="startNight()">🌙 شروع شب ${faNum(G.round + 1)}</button>`);
+  setActions(`<button class="btn" data-action="startNight">🌙 شروع شب ${faNum(G.round + 1)}</button>`);
   renderGrid();
 }
 
