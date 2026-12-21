@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>برقی و خانهٔ هوشمند v8.2</title>
+<title>برقی و خانهٔ هوشمند v8.3</title>
 <meta name="theme-color" content="#17113d">
 <meta name="description" content="بازی آموزشی برقی: خانه هوشمند، کوییز، منچ، مار و پله و رقابت آنلاین">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;800&display=swap" rel="stylesheet">
@@ -206,6 +206,50 @@ body[data-view="snP"] #m,body[data-view="ldP"] #m,body[data-view="dotsP"] #m,bod
 .feature-top>div:last-child{min-width:0;flex:1}.feature-card h3{padding-inline-start:2px}
 .match-search span{display:inline-block;animation:matchDot 1.2s infinite}.match-search span:nth-child(2){animation-delay:.2s}.match-search span:nth-child(3){animation-delay:.4s}@keyframes matchDot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .player-slot>span:last-child{min-width:0}.player-slot b{overflow-wrap:anywhere}
+/* v8.3: صفحه بازی‌های رومیزی در یک صفحه گوشی جا شود */
+body[data-view="ldP"] #app,body[data-view="snP"] #app,body[data-view="dotsP"] #app{padding:6px 8px 8px}
+body[data-view="ldP"] #v,body[data-view="snP"] #v,body[data-view="dotsP"] #v{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 14px)}
+body[data-view="ldP"] #h,body[data-view="snP"] #h,body[data-view="dotsP"] #h{display:none!important}
+body[data-view="ldP"] .board-top,body[data-view="snP"] .board-top,body[data-view="dotsP"] .board-top{margin:0 0 5px}
+body[data-view="ldP"] .turn-pill,body[data-view="snP"] .turn-pill,body[data-view="dotsP"] .turn-pill{min-height:34px;padding:3px 11px;font-size:15px}
+body[data-view="ldP"] .turn-dot,body[data-view="snP"] .turn-dot,body[data-view="dotsP"] .turn-dot{width:16px;height:16px;border-width:2px}
+body[data-view="ldP"] .icon-btn,body[data-view="snP"] .icon-btn,body[data-view="dotsP"] .icon-btn{width:34px;height:34px;font-size:17px}
+body[data-view="ldP"] .player-hud,body[data-view="snP"] .player-hud,body[data-view="dotsP"] .player-hud{gap:5px;margin:0 0 6px}
+body[data-view="ldP"] .player-card,body[data-view="snP"] .player-card,body[data-view="dotsP"] .player-card{border-radius:13px;padding:4px 3px;line-height:1.25;box-shadow:0 5px 12px #0004}
+body[data-view="ldP"] .player-card.active,body[data-view="snP"] .player-card.active,body[data-view="dotsP"] .player-card.active{transform:none}
+body[data-view="ldP"] .player-card b,body[data-view="snP"] .player-card b,body[data-view="dotsP"] .player-card b{font-size:13px;line-height:1.3}
+body[data-view="ldP"] .player-card small,body[data-view="snP"] .player-card small,body[data-view="dotsP"] .player-card small{display:block;font-size:10.5px;line-height:1.3}
+body[data-view="ldP"] .board-shell,body[data-view="snP"] .board-shell,body[data-view="dotsP"] .board-shell{padding:6px;border-radius:22px}
+body[data-view="ldP"] .board-svg{width:min(100%,max(220px,calc(100dvh - 272px)));margin-inline:auto}
+body[data-view="snP"] .board-svg{width:min(100%,max(220px,calc(100dvh - 262px)));margin-inline:auto}
+body[data-view="dotsP"] .board-svg{width:min(100%,max(220px,calc(100dvh - 214px)));margin-inline:auto}
+.dice-controls{display:flex;align-items:center;gap:9px;margin-top:7px}
+.dice-controls .dice-zone{flex:1;min-width:0;justify-content:flex-start;gap:9px;margin:0}
+.dice-controls .dice3d{width:50px;height:50px;border-radius:14px}
+.dice-controls .dice-pips{width:34px;height:34px}
+.dice-controls .dice-pips i{width:8px;height:8px}
+.dice-controls .dice-caption{flex:1;min-width:0}
+.dice-controls .dice-caption b{font-size:16px;line-height:1.35}
+.dice-controls .dice-caption small{display:block;font-size:11.5px;line-height:1.4}
+.dice-controls .roll-btn{flex:0 0 clamp(104px,32vw,132px);width:auto;min-height:48px;padding:6px 8px;border-radius:16px;font-size:17px}
+body[data-view="ldP"] .token-actions{gap:6px;margin:7px 0 0}
+body[data-view="ldP"] .token-btn{min-height:45px;padding:4px 2px;border-radius:14px;font-size:12.5px;line-height:1.3}
+body[data-view="ldP"] .token-btn small{font-size:10.5px;line-height:1.3}
+body[data-view="snP"] .start-tray{margin-top:6px;padding:5px 9px;border-radius:13px;font-size:13px}
+body[data-view="snP"] .tray-pawn{width:19px;height:19px;border-width:2px}
+body[data-view="dotsP"] .board-shell>p{margin:6px 0 0!important;font-size:14px;line-height:1.5}
+body[data-view="ldP"] .rules,body[data-view="snP"] .rules,body[data-view="dotsP"] .rules{margin:6px 0 0;padding:7px 11px;border-radius:15px}
+body[data-view="ldP"] .rules summary,body[data-view="snP"] .rules summary,body[data-view="dotsP"] .rules summary{font-size:14px;line-height:1.5}
+body[data-view="ldP"] #m,body[data-view="snP"] #m,body[data-view="dotsP"] #m{bottom:calc(4px + env(safe-area-inset-bottom,0px));padding:0 8px}
+body[data-view="ldP"] #m i,body[data-view="snP"] #m i,body[data-view="dotsP"] #m i{font-size:30px}
+body[data-view="ldP"] #m p,body[data-view="snP"] #m p,body[data-view="dotsP"] #m p{margin-bottom:3px;padding:4px 9px;font-size:12.5px;line-height:1.5}
+body[data-view="ldP"] #m.mini,body[data-view="snP"] #m.mini,body[data-view="dotsP"] #m.mini{display:none}
+@media(max-height:700px){
+ body[data-view="ldP"] .player-card b,body[data-view="snP"] .player-card b,body[data-view="dotsP"] .player-card b{font-size:12px}
+ .dice-controls .dice3d{width:46px;height:46px}
+ .dice-controls .roll-btn{min-height:44px;font-size:16px}
+ body[data-view="ldP"] .token-btn{min-height:42px}
+}
 </style>
 </head>
 <body>
@@ -1306,8 +1350,8 @@ function diceHtml(n,rolling){
 function brdDiceZone(D,canRoll,rollAction,extraText){
  const rt=BRD.rtRoll,rtRolling=!!(rt&&Date.now()<rt.revealAt),rolling=!!D.rolling||rtRolling;
  const shownDice=rt&&Date.now()>=rt.revealAt?rt.dice:(D.dice||0);
- return `<div class="dice-zone">${diceHtml(shownDice,rolling)}<div class="dice-caption"><b>${rolling?'تاس می‌چرخد…':shownDice?'عدد تاس: '+fa(shownDice):'آماده‌ای؟'}</b><small>${extraText||''}</small></div></div>
- <button class="btn roll-btn" data-a="${rollAction}" style="--c:#ffd54a" ${canRoll&&!rolling&&!BRD.anim?'':'disabled'}>🎲 ${rolling?'در حال چرخش…':'تاس بینداز'}</button>`;
+ return `<div class="dice-controls"><div class="dice-zone">${diceHtml(shownDice,rolling)}<div class="dice-caption"><b>${rolling?'تاس می‌چرخد…':shownDice?'عدد تاس: '+fa(shownDice):'آماده‌ای؟'}</b><small>${extraText||''}</small></div></div>
+ <button class="btn roll-btn" data-a="${rollAction}" style="--c:#ffd54a" ${canRoll&&!rolling&&!BRD.anim?'':'disabled'}>🎲 ${rolling?'در حال چرخش…':'تاس بینداز'}</button></div>`;
 }
 function brdPlayerHud(st,labels){
  const turn=brdTurn(st),np=st.data.np||st.players.length;
