@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>شهر مافیا | بازی شهروند و مافیا</title>
-<script async src="https://tapi.bale.ai/miniapp.js"></script>
-<script>window.addEventListener("error",function(e){try{var d=document.getElementById("js-error");if(!d){d=document.createElement("div");d.id="js-error";d.style.cssText="position:fixed;top:8px;left:8px;right:8px;z-index:999;background:#7a1020;color:#fff;padding:10px;border-radius:12px;font-size:12px;direction:ltr;text-align:left";document.body.appendChild(d);}d.textContent="JS error: "+(e.message||e.type);}catch(_){}});</script>
+<script src="https://tapi.bale.ai/miniapp.js"></script>
+<script>window.addEventListener("error",function(e){if(!e.message||e.message==="Script error.")return;try{var d=document.getElementById("js-error");if(!d){d=document.createElement("div");d.id="js-error";d.style.cssText="position:fixed;top:8px;left:8px;right:8px;z-index:999;background:#7a1020;color:#fff;padding:10px;border-radius:12px;font-size:12px;direction:ltr;text-align:left";document.body.appendChild(d);}d.textContent="JS error: "+(e.message||e.type);}catch(_){}});</script>
 <style>
 :root{
   --bg:#070a14; --bg2:#0d1226; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09);
@@ -313,6 +313,39 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
   font-size:13.5px;font-weight:700;z-index:60;transition:.35s;box-shadow:var(--shadow);max-width:92vw;text-align:center;
 }
 .toast.show{transform:translateX(-50%) translateY(0)}
+
+.timer-chip{flex:none;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.12);
+  color:var(--gold2);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:800;direction:ltr}
+.timer-chip.urgent{background:rgba(200,30,58,.25);border-color:var(--red2);color:#ffd7de}
+.timer-chip.off{opacity:.45}
+.chatbar{display:flex;gap:8px;margin-top:10px;position:sticky;bottom:8px;z-index:7;
+  padding:8px;border-radius:16px;background:rgba(8,10,22,.92);
+  border:1px solid rgba(212,175,55,.35);backdrop-filter:blur(10px)}
+.chatbar input{flex:1;min-width:0}
+.chatbar .chat-send{width:auto;margin:0;padding:11px 18px;flex:none}
+/* ---------- تناسب با صفحه‌ی گوشی ---------- */
+@media (max-width:520px){
+  .wrap{padding:10px 10px 20px}
+  .hero{padding:6px 0 8px}
+  .hero .emblem{width:58px;height:58px;font-size:30px;margin-bottom:4px}
+  .hero h1{font-size:34px;margin:2px 0}
+  .hero p{font-size:13px;margin:3px 0;line-height:1.7}
+  .tabs{margin:8px 0;padding:4px}
+  .tabs button{padding:9px 4px;font-size:13px}
+  .card{padding:14px 12px;border-radius:16px}
+  .card h2{font-size:18px;margin:0 0 6px}
+  .sub{font-size:12.5px;line-height:1.8;margin-bottom:10px}
+  label.fl{font-size:12.5px;margin:10px 0 5px}
+  input[type=text]{padding:11px 12px;font-size:15px;border-radius:12px}
+  .avpick{gap:6px}
+  .avpick button{width:42px;height:42px;font-size:21px}
+  .avpick-note{font-size:11px;margin-top:4px}
+  .seg{gap:6px}
+  .seg button{padding:9px 4px;font-size:13.5px}
+  .seg button small{font-size:10.5px}
+  .btn{padding:13px 12px;font-size:15.5px;margin-top:10px;border-radius:13px}
+  .sound-toggle{width:38px;height:38px;font-size:16px}
+}
 </style>
 </head>
 <body class="night">
@@ -409,12 +442,20 @@ input.code{text-align:center;letter-spacing:6px;font-weight:900;text-transform:u
         <div class="ps" id="phase-sub">شهر در خواب است…</div>
       </div>
       <div class="alive"><b id="alive-count">۹</b>زنده</div>
+      <button class="timer-chip hidden" id="timer-chip" data-action="toggleTimer"
+              title="تایمر مرحله؛ برای خاموش/روشن کردن بزن">⏱️ --:--</button>
     </div>
     <div class="myrole" id="myrole"></div>
     <div class="prompt hidden" id="prompt"></div>
     <div class="grid" id="grid"></div>
     <div class="actions" id="actions"></div>
     <div class="feed" id="feed"></div>
+    <div class="chatbar hidden" id="chatbar">
+      <input type="text" id="chat-input" maxlength="200"
+             placeholder="💬 حرفت را به شهر بزن… مثلاً: سارا مافیاست!"
+             autocomplete="off">
+      <button class="btn chat-send" data-action="sendChat">ارسال</button>
+    </div>
   </section>
 
   <!-- ================= END ================= -->
@@ -457,30 +498,48 @@ document.addEventListener("click",function(e){
 
 /* ---------- Bale SDK (اختیاری؛ در مرورگر عادی هم کار می‌کند) ---------- */
 let baleApp = null;
-try {
-  if (window.Bale && window.Bale.WebApp) {
-    baleApp = window.Bale.WebApp;
-    if (typeof baleApp.ready === "function") baleApp.ready();
-    if (typeof baleApp.expand === "function") baleApp.expand();
-  }
-} catch (e) { baleApp = null; }
-function haptic(kind) {
+function getBaleApp(){
   try {
-    if (baleApp && baleApp.HapticFeedback) {
-      if (kind === "success" || kind === "error" || kind === "warning")
-        baleApp.HapticFeedback.notificationOccurred(kind);
-      else baleApp.HapticFeedback.impactOccurred(kind || "light");
+    if (!baleApp && window.Bale && window.Bale.WebApp) {
+      baleApp = window.Bale.WebApp;
+      if (typeof baleApp.ready === "function") baleApp.ready();
+      if (typeof baleApp.expand === "function") baleApp.expand();
     }
   } catch (e) {}
+  return baleApp;
 }
-function baleSendData(obj) {
+function nativePost(event, data){
   try {
-    if (baleApp && typeof baleApp.sendData === "function") {
-      baleApp.sendData(JSON.stringify(obj));
+    if (window.BaleWebApp && typeof window.BaleWebApp.postEvent === "function") {
+      window.BaleWebApp.postEvent(event, JSON.stringify(data || {}));
       return true;
     }
   } catch (e) {}
   return false;
+}
+getBaleApp();
+if (!baleApp) { nativePost("web_app_ready", {}); nativePost("web_app_expand", {}); }
+function haptic(kind) {
+  try {
+    const app = getBaleApp();
+    if (app && app.HapticFeedback) {
+      if (kind === "success" || kind === "error" || kind === "warning")
+        app.HapticFeedback.notificationOccurred(kind);
+      else app.HapticFeedback.impactOccurred(kind || "light");
+    }
+  } catch (e) {}
+}
+function baleSendData(obj) {
+  const payload = JSON.stringify(obj);
+  try {
+    const app = getBaleApp();
+    if (app && typeof app.sendData === "function") {
+      app.sendData(payload);
+      return true;
+    }
+  } catch (e) {}
+  // پل بومی بله، وقتی SDK لود نشده باشد
+  return nativePost("web_app_data_send", { data: payload });
 }
 
 /* ---------- داده‌های نقش‌ها ---------- */
@@ -558,9 +617,11 @@ try {
 } catch (e) {}
 
 /* ---------- صدای بازی (WebAudio، پیش‌فرض خاموش) ---------- */
-let soundOn = false, audioCtx = null;
+let soundOn = true, audioCtx = null;
+try { soundOn = localStorage.getItem("mafia_sound") !== "off"; } catch (e) {}
 function toggleSound(){
   soundOn = !soundOn;
+  try { localStorage.setItem("mafia_sound", soundOn ? "on" : "off"); } catch (e) {}
   $("sound-toggle").textContent = soundOn ? "🔊" : "🔇";
   if (soundOn) sfx("day");
   haptic("light");
@@ -586,8 +647,10 @@ function sfx(kind){
   else if (kind === "day")   { tone(523, 0.4, "sine", 0.045); tone(784, 0.55, "sine", 0.045, 0.18); }
   else if (kind === "thud")  { tone(82, 0.45, "sine", 0.12); tone(55, 0.6, "triangle", 0.09, 0.05); }
 }
+try { $("sound-toggle").textContent = soundOn ? "🔊" : "🔇"; } catch (e) {}
 document.addEventListener("click", e => {
   if (e.target.closest && e.target.closest(".btn,.tabs button,.seg button,.pcard.pickable")) sfx("click");
+  if (soundOn && !audioCtx) tone(1, 0.01, "sine", 0.0001); /* فعال‌سازی صدا با اولین لمس */
 });
 
 /* ---------- برق مرحله (شب/صبح) ---------- */
@@ -805,6 +868,8 @@ function setActions(html){ $("actions").innerHTML = html || ""; }
 
 /* انتخاب بازیکن با لمس کارت */
 function askPick(validIds, onPick){
+  if (G && G.phase === "night")
+    startTimer(45, () => { sysMsg("⏱️ وقت شب تمام شد.", ""); skipPick(); });
   pendingPick = { validIds: new Set(validIds), onPick: onPick, selected: null };
   renderGrid();
 }
@@ -857,6 +922,7 @@ function checkWin(){
    شب
    ============================================================ */
 function startNight(){
+  showChatbar(false);
   if (checkWin()) return;
   G.round++;
   if (G.round > 25) { /* تضمین پایان بازی در حالت‌های بسیار نادر */
@@ -953,6 +1019,7 @@ function aiSniperShot(sniper){
 
 /* ---------- اجرای شب و گزارش صبح ---------- */
 function resolveNight(humanAction){
+  clearTimer();
   setActions(""); setPrompt(""); pendingPick = null;
   const act = humanAction || {};
   let mafiaTarget = (act.mafiaTarget !== undefined) ? act.mafiaTarget : null;
@@ -1044,6 +1111,7 @@ function resolveNight(humanAction){
   if (checkWin()) return;
   setPrompt("☀️ روز " + faNum(G.round) + " شروع می‌شود؛ وقت بحث و پیدا کردن مافیاست.");
   setActions(`<button class="btn" data-action="startDiscussion">🗣️ شروع بحث روز</button>`);
+  startTimer(30, startDiscussion);
 }
 
 /* ============================================================
@@ -1091,6 +1159,7 @@ function mostSuspiciousFor(p, excludeMafia){
 }
 
 function startDiscussion(){
+  clearTimer();
   if (checkWin()) return;
   G.phase = "day";
   setPhase("☀️", "روز " + faNum(G.round), "بحث، اتهام و دفاع در میدان شهر");
@@ -1161,7 +1230,11 @@ function startDiscussion(){
       renderGrid();
       setTimeout(step, 780);
     } else {
-      startVote();
+      showChatbar(true);
+      setPrompt("🗣️ نوبت توست؛ در کادر پایین حرفت را به شهر بزن، " +
+        "اتهام بزن یا از خودت دفاع کن. وقتی آماده بودی به رأی‌گیری برو.");
+      setActions(`<button class="btn" data-action="startVote">🗳️ رفتن به رأی‌گیری</button>`);
+      startTimer(90, () => { sysMsg("⏱️ وقت بحث تمام شد؛ رأی‌گیری شروع می‌شود.", ""); startVote(); });
     }
   };
   setTimeout(step, 500);
@@ -1196,7 +1269,107 @@ function aiVote(p){
   return scored[0].x.id;
 }
 
+/* ---------- تایمر مرحله‌ها ---------- */
+let timerOn = true, timerId = null, timerEndsAt = 0, timerExpire = null, timerLastSec = -1;
+try { timerOn = localStorage.getItem("mafia_timer") !== "off"; } catch (e) {}
+function clearTimer(){
+  if (timerId) clearInterval(timerId);
+  timerId = null; timerExpire = null;
+  const chip = $("timer-chip");
+  if (chip) chip.classList.add("hidden");
+}
+function startTimer(seconds, onExpire){
+  clearTimer();
+  if (!timerOn || !G || G.over) return;
+  timerEndsAt = Date.now() + seconds * 1000;
+  timerExpire = onExpire;
+  timerLastSec = -1;
+  const chip = $("timer-chip");
+  const tick = () => {
+    const left = Math.max(0, Math.round((timerEndsAt - Date.now()) / 1000));
+    if (chip) {
+      chip.classList.remove("hidden", "off");
+      chip.classList.toggle("urgent", left <= 10);
+      chip.textContent = "⏱️ " + Math.floor(left / 60) + ":" +
+        String(left % 60).padStart(2, "0");
+    }
+    /* موسیقی تایمر: ضربان تنش + تیک‌تاک پایانی */
+    if (left !== timerLastSec) {
+      timerLastSec = left;
+      if (left > 10 && left % 5 === 0) { tone(196, 0.35, "sine", 0.045); tone(294, 0.3, "triangle", 0.025, 0.12); }
+      else if (left <= 10 && left > 0) tone(left <= 3 ? 988 : 784, 0.09, "square", 0.03);
+    }
+    if (left <= 0) {
+      tone(523, 0.5, "sine", 0.06); tone(784, 0.7, "sine", 0.06, 0.18);
+      const fn = timerExpire;
+      clearTimer();
+      if (fn && G && !G.over) fn();
+    }
+  };
+  tick();
+  timerId = setInterval(tick, 500);
+}
+function toggleTimer(){
+  timerOn = !timerOn;
+  try { localStorage.setItem("mafia_timer", timerOn ? "on" : "off"); } catch (e) {}
+  if (!timerOn) clearTimer();
+  toast(timerOn ? "⏱️ تایمر روشن شد" : "⏱️ تایمر خاموش شد؛ با سرعت خودت بازی کن");
+  haptic("light");
+}
+
+function showChatbar(show){
+  const bar = $("chatbar");
+  if (bar) bar.classList.toggle("hidden", !show || !G || !G.human.alive);
+}
+function sendChat(){
+  const input = $("chat-input");
+  const text = (input.value || "").trim();
+  if (!text || !G || G.over || !G.human.alive) return;
+  input.value = "";
+  chatMsg(G.human, text);
+  haptic("light");
+  const gameRef = G;
+  /* واکنش شهر: اتهام به یک بازیکن، دفاع از خود، یا حرف عمومی */
+  const mentioned = alivePlayers().filter(p => !p.isHuman &&
+    text.indexOf(p.name) > -1)[0];
+  const accusing = /مافیا|مشکوک|دروغ|قاتل|گناه/.test(text);
+  const defending = /من شهروند|بی‌گناه|بی گناه|من نیستم|اشتباه/.test(text);
+  setTimeout(() => {
+    if (G !== gameRef || G.over) return;
+    const speakers = alivePlayers().filter(p => !p.isHuman);
+    if (!speakers.length) return;
+    if (mentioned && accusing) {
+      mentioned.suspicion = Math.min(97, mentioned.suspicion + 12);
+      const ally = speakers.filter(p => p.id !== mentioned.id &&
+        p.team !== "mafia")[0] || speakers[0];
+      chatMsg(ally, rnd([
+        "حرف " + G.human.name + " را قبول دارم؛ " + mentioned.name + " واقعاً مشکوک است!",
+        "من هم به " + mentioned.name + " شک داشتم؛ امروز رأیم همین است.",
+        "اگر " + mentioned.name + " مافیا نباشد، دست‌کم باید از خودش دفاع کند."]));
+      if (mentioned.alive) setTimeout(() => {
+        if (G === gameRef && !G.over)
+          chatMsg(mentioned, rnd(DEFEND_LINES));
+        renderGrid();
+      }, 900);
+    } else if (defending) {
+      G.human.suspicion = Math.max(2, G.human.suspicion - 9);
+      chatMsg(rnd(speakers), rnd([
+        "حرف‌هایت را شنیدیم " + G.human.name + "؛ فعلاً به تو رأی نمی‌دهم.",
+        "دفاعت بد نبود؛ ببینیم بقیه چه می‌گویند.",
+        "امیدوارم راست بگویی؛ شهر دیگر طاقت اشتباه ندارد."]));
+    } else {
+      chatMsg(rnd(speakers), rnd([
+        "نکته‌ی جالبی بود؛ ادامه بده.",
+        "من هنوز قانع نشده‌ام؛ مدرک بیشتری لازم است.",
+        "شهر باید امروز دقیق رأی بدهد، وگرنه مافیا می‌برد.",
+        "حرفت را شنیدم؛ نظر بقیه چیست؟"]));
+    }
+    renderGrid();
+  }, 800);
+}
+
 function startVote(){
+  clearTimer();
   if (checkWin()) return;
   G.phase = "vote";
   setPhase("🗳️", "رأی‌گیری روز " + faNum(G.round), "چه کسی امروز از شهر حذف می‌شود؟");
@@ -1211,9 +1384,11 @@ function startVote(){
   setPrompt("🗳️ رأی تو به کیست؟<small>روی بازیکن موردنظرت بزن؛ تساوی یعنی هیچ‌کس حذف نمی‌شود.</small>");
   askPick(targets, id => resolveVote(id));
   pickButtons("🗳️ ثبت رأی", "رأی ممتنع");
+  startTimer(30, () => { sysMsg("⏱️ وقت رأی‌گیری تمام شد.", ""); resolveVote(null); });
 }
 
 function resolveVote(humanVote){
+  clearTimer();
   setActions(""); setPrompt(""); pendingPick = null;
   const tally = new Map();   /* id -> تعداد رأی */
   G.lastVotes = {};          /* رأی‌دهنده -> هدف، برای تحلیل الگوی رأی */
@@ -1370,7 +1545,7 @@ function goHome(){ G = null; pendingPick = null; showScreen("home"); }
 ["showTab","pickSize","pickAvatar","startSolo","onlineCreate","onlineJoin",
  "flipCard","enterCity","tapPlayer","confirmPick","skipPick","startNight",
  "resolveNight","startDiscussion","resolveVote","humanVeto","playAgain",
- "goHome","toggleSound"].forEach(function(name){
+ "goHome","toggleSound","sendChat","startVote","toggleTimer"].forEach(function(name){
   try { window[name] = eval(name); } catch (e) {}
 });
 
@@ -1379,6 +1554,7 @@ document.addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
   if (document.activeElement === $("online-code")) onlineJoin();
   else if (document.activeElement === $("solo-name")) startSolo();
+  else if (document.activeElement === $("chat-input")) sendChat();
 });
 </script>
 </body>
